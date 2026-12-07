@@ -198,6 +198,11 @@ def get_available_api_keys(model: str | None = None):
     return keys
 
 
+@app.get("/health", include_in_schema=False)
+async def health():
+    return {"status": "ok"}
+
+
 @app.on_event("startup")
 def on_startup():
     # this will download/cache & move to GPU/CPU exactly once
