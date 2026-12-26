@@ -1,7 +1,7 @@
 {
   "models": {
     "Google": ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"],
-    "OpenAI": ["gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.4"],
+    "OpenAI": ["gpt-6-luna", "gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.4"],
     "Anthropic": ["claude-sonnet-5-6", "claude-haiku-5-5"],
     "Groq": ["openai/gpt-oss-120b", "openai/gpt-oss-20b"],
     "OpenRouter": ["deepseek/deepseek-v3.2", "qwen/qwen3-235b-a22b-2507"],

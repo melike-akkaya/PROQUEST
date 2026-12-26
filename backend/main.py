@@ -65,8 +65,14 @@ PROVIDER_ENV_VARS = {
 
 STORED_KEY_SENTINEL = "__SERVER_STORED_API_KEY__"
 
-# Opt in only after granting the server key access to the chosen model.
-OPENAI_EMBEDDED_MODEL = os.getenv("PROQUEST_OPENAI_MODEL")
+# A stale deployment setting must never enable another model.
+OPENAI_EMBEDDED_MODEL = "gpt-6-luna"
+
+
+def _stored_openai_allowed(model: str | None) -> bool:
+    return model == OPENAI_EMBEDDED_MODEL and os.getenv("PROQUEST_OPENAI_MODEL") == model
+
+
 EMBEDDED_OPENAI_LIMITS = ((60, 2), (3600, 20), (86400, 50))  # (window_seconds, max_requests)
 _embedded_openai_usage: dict[str, list[float]] = {}
 _embedded_openai_lock = threading.Lock()
@@ -111,12 +117,8 @@ def build_llm(model_name: str, api_key: str | None, temperature: float | None, c
 
     if use_stored_key:
         if provider == "OpenAI":
-            if not OPENAI_EMBEDDED_MODEL:
-                raise HTTPException(400, "Use your own OpenAI key or choose Google.")
-            if model_name != OPENAI_EMBEDDED_MODEL:
-                raise ValueError(
-                    f"Stored key is only available for model '{OPENAI_EMBEDDED_MODEL}'."
-                )
+            if not _stored_openai_allowed(model_name):
+                raise HTTPException(400, "Please use your own OpenAI API key for this model.")
             _enforce_embedded_openai_rate(client_id or "anonymous")
         env_var = PROVIDER_ENV_VARS.get(provider)
         if env_var:
@@ -186,7 +188,7 @@ def get_available_api_keys(model: str | None = None):
             continue
         # The embedded OpenAI key is only exposed for the gated model.
         if provider == "OpenAI" and (
-            not OPENAI_EMBEDDED_MODEL or model != OPENAI_EMBEDDED_MODEL
+            not _stored_openai_allowed(model)
             or get_provider_for_model_name(model) != provider
         ):
             continue
