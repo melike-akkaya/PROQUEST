@@ -4,6 +4,24 @@ const SERVICE_UNAVAILABLE =
 export function formatApiError(error) {
   const { status, data } = error?.response || {};
 
+  if (status === 429) {
+    const limit = typeof data?.detail === 'string' &&
+      data.detail.match(/^Rate limit reached \(max (\d+) request\(s\) per (\d+)s\)/);
+    if (limit) {
+      const [, count, seconds] = limit;
+      const period = { 60: 'minute', 3600: 'hour', 86400: 'day' }[seconds] || seconds + ' seconds';
+      return `Shared OpenAI key limit reached (${count} requests per ${period}). Wait and try again or use your own API key.`;
+    }
+    if (data?.detail === 'Provider rate limit or quota reached. Try later or use another key.') {
+      return 'The model provider’s rate limit or quota has been reached. Try again later or choose another model.';
+    }
+    return 'Too many requests. Please wait and try again.';
+  }
+
+  if (status === 403 && data?.detail === 'The provider rejected the API key or model access.') {
+    return data.detail;
+  }
+
   // Older deployments wrap provider errors in a generic gateway response.
   if (typeof data?.detail === 'string' &&
       /model_not_found|model_decommissioned|model.{0,120}(deprecated|retired|does not exist)/i.test(data.detail)) {
