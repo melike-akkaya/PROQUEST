@@ -27,7 +27,7 @@ from src.prott5Embedder import load_t5, getEmbeddings
 from src.proteinRetriverFromFlatFiles import load_vectorstore
 from src.proteinRetriverFromBM25 import bm25_initialize
 
-from configModels import get_provider_for_model_name
+from configModels import STORED_KEY_MODELS, get_provider_for_model_name
 from model_errors import check_model_error, MODEL_MESSAGE
 
 load_dotenv()
@@ -116,6 +116,8 @@ def build_llm(model_name: str, api_key: str | None, temperature: float | None, c
     use_stored_key = api_key == STORED_KEY_SENTINEL
 
     if use_stored_key:
+        if model_name not in STORED_KEY_MODELS:
+            raise HTTPException(400, "Please use your own API key for this model.")
         if provider == "OpenAI":
             if not _stored_openai_allowed(model_name):
                 raise HTTPException(400, "Please use your own OpenAI API key for this model.")
@@ -182,6 +184,8 @@ def build_llm(model_name: str, api_key: str | None, temperature: float | None, c
 
 @app.get("/available_api_keys")
 def get_available_api_keys(model: str | None = None):
+    if model and model not in STORED_KEY_MODELS:
+        return {}
     keys = {}
     for provider, env_var in PROVIDER_ENV_VARS.items():
         if not os.getenv(env_var):

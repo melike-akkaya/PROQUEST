@@ -1,0 +1,10 @@
+[Unit]
+Description=Periodically check ProQuest services
+
+[Timer]
+OnStartupSec=2min
+OnUnitInactiveSec=5min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

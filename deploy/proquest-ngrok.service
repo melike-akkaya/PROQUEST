@@ -1,0 +1,12 @@
+[Unit]
+Description=ProQuest public tunnel
+After=proquest-frontend.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=%h/ngrok http --domain=proquest.ngrok.app 127.0.0.1:3000 --host-header=rewrite --log=stdout
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

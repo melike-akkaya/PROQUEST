@@ -1,14 +1,71 @@
 {
   "models": {
-    "Google": ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"],
-    "OpenAI": ["gpt-6-luna", "gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.4"],
-    "Anthropic": ["claude-sonnet-5-6", "claude-haiku-5-5"],
-    "Groq": ["openai/gpt-oss-120b", "openai/gpt-oss-20b"],
-    "OpenRouter": ["deepseek/deepseek-v3.2", "qwen/qwen3-235b-a22b-2507"],
-    "Mistral": ["mistral-small-latest", "mistral-large-latest"],
-    "Nvidia": ["google/gemma-3-12b-it", "google/gemma-3-4b-it"]
+    "Google": [
+      "gemini-3.1-flash-lite",
+      "gemini-3.5-flash-lite",
+      "gemini-3.8-flash",
+      "gemini-helium",
+      "gemini-4-hydrogen",
+      "gemini-4-neon",
+      "gemini-4-carbon"
+    ],
+    "OpenAI": [
+      "gpt-6-luna",
+      "gpt-5.4-mini",
+      "gpt-5.4-nano",
+      "gpt-5.4",
+      "gpt-6.1-terra",
+      "gpt-6.2-sol",
+      "gpt-6.3-astra"
+    ],
+    "Anthropic": [
+      "claude-sonnet-5-6",
+      "claude-haiku-5-5",
+      "claude-opus-5-6"
+    ],
+    "Groq": [
+      "openai/gpt-oss-120b",
+      "openai/gpt-oss-20b",
+      "qwen/qwen3.8-27b",
+      "llama-3.3-70b-versatile",
+      "llama-3.1-8b-instant"
+    ],
+    "OpenRouter": [
+      "deepseek/deepseek-v3.2",
+      "qwen/qwen3-235b-a22b-2507",
+      "deepseek/deepseek-v4.1-flash-1214",
+      "deepseek/deepseek-v4-pro",
+      "qwen/qwen4-35b-a3b"
+    ],
+    "Mistral": [
+      "mistral-small-latest",
+      "mistral-large-latest"
+    ],
+    "Nvidia": [
+      "google/gemma-3-12b-it",
+      "google/gemma-3-4b-it",
+      "google/gemma-4-31b-it"
+    ]
   },
   "retireOn": {
     "gemini-3.1-flash-lite": "2027-05-07"
-  }
+  },
+  "storedKeyModels": [
+    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
+    "gpt-6-luna",
+    "gpt-5.4-mini",
+    "gpt-5.4-nano",
+    "gpt-5.4",
+    "claude-sonnet-5-6",
+    "claude-haiku-5-5",
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b",
+    "deepseek/deepseek-v3.2",
+    "qwen/qwen3-235b-a22b-2507",
+    "mistral-small-latest",
+    "mistral-large-latest",
+    "google/gemma-3-12b-it",
+    "google/gemma-3-4b-it"
+  ]
 }

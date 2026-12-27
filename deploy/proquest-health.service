@@ -1,0 +1,6 @@
+[Unit]
+Description=Check and recover unresponsive ProQuest services
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash %h/melike2/PROQUEST/deploy/check-services.sh

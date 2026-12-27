@@ -1,0 +1,14 @@
+[Unit]
+Description=ProQuest React frontend
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=%h/melike2/PROQUEST/frontend
+Environment=PATH=%h/.nvm/versions/node/v23.8.0/bin:/usr/local/bin:/usr/bin:/bin
+Environment=CI=true BROWSER=none PORT=3000 HOST=127.0.0.1
+ExecStart=%h/.nvm/versions/node/v23.8.0/bin/node node_modules/react-scripts/scripts/start.js
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

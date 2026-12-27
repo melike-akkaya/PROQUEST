@@ -37,3 +37,17 @@ class ModelTests(unittest.TestCase):
         with patch.object(main, "answerWithProteins", side_effect=[Exception("context too long"), result]) as call:
             self.assertEqual(main.safe_answer_with_proteins(None, "test", "", 10), result)
             self.assertEqual(call.call_args.args[3], 5)
+
+    def test_new_models_require_personal_keys(self):
+        for provider, model in {
+            "Google": "gemini-4-carbon", "OpenAI": "gpt-6.3-astra",
+            "Anthropic": "claude-opus-5-6", "Groq": "qwen/qwen3.8-27b",
+            "OpenRouter": "deepseek/deepseek-v4.1-flash-1214",
+            "Nvidia": "google/gemma-4-31b-it",
+        }.items():
+            with self.subTest(model=model):
+                self.assertEqual(get_provider_for_model_name(model), provider)
+                self.assertEqual(main.get_available_api_keys(model), {})
+                with self.assertRaises(HTTPException) as err:
+                    main.build_llm(model, main.STORED_KEY_SENTINEL, None)
+                self.assertEqual(err.exception.status_code, 400)

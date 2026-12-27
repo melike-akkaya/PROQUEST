@@ -6,6 +6,7 @@ from pathlib import Path
 _catalog = json.loads(
     (Path(__file__).resolve().parents[1] / "frontend/src/modelCatalog.json").read_text()
 )
+STORED_KEY_MODELS = frozenset(_catalog["storedKeyModels"])
 PROVIDER_MODELS = _catalog["models"]
 
 
