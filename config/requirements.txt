@@ -1,0 +1,42 @@
+# FastAPI backend
+fastapi
+uvicorn
+python-dotenv
+pydantic
+requests
+
+# LLM providers and retrieval integrations
+langchain
+langchain-core
+langchain-classic
+langchain-community
+langchain-huggingface
+langchain-openai
+langchain-google-genai
+langchain-anthropic
+langchain-nvidia-ai-endpoints
+langchain-mistralai
+langchain-groq
+
+# Embeddings, search and sequence alignment
+torch
+torchvision
+transformers
+sentence-transformers
+sentencepiece
+einops
+chromadb
+pinecone-text
+annoy
+parasail
+spacy
+
+# Data processing and index preparation
+numpy
+pandas
+scipy
+scikit-learn
+joblib
+h5py
+openpyxl
+matplotlib

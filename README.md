@@ -1,4 +1,4 @@
-# ProQuest
+# ProQuest: LLM-powered semantic exploration of the Universal Protein Resource
 
 ProQuest helps researchers search the [UniProt Knowledgebase (UniProtKB)](https://www.uniprot.org/)
 and ask questions about proteins in plain English. You can start with a question,
@@ -18,6 +18,28 @@ Check the UniProt records before you use an answer in your research. A model can
 miss important details or make mistakes.
 
 ![Overview of ProteinSearch, SeqSim and ProteinChat](https://github.com/user-attachments/assets/3a92f369-12b2-40a4-bcf2-a01f05091f29)
+
+## How ProQuest retrieves protein records
+
+**ProteinSearch** translates your question into a Solr query and runs it
+against UniProtKB.
+
+**SeqSim** converts your sequence into a ProtT5 embedding. It uses Annoy to
+find similar Swiss-Prot embeddings, then reranks the matches by full-length
+sequence alignment (Needleman–Wunsch).
+
+**ProteinChat** uses retrieval-augmented generation (RAG). It gives the LLM
+your question and selected records, then asks it to cite protein IDs.
+
+- **With a sequence**, ProteinChat selects records using SeqSim.
+- **With text alone**, it prioritizes exact UniProt accession matches, then
+  combines the three rankings below. Records found by multiple methods get a boost.
+
+| Hybrid search method | What it matches |
+| --- | --- |
+| Dense retrieval | Similar meanings, even with different wording, using Nomic embeddings in Chroma. |
+| BM25 | Query terms, with more weight given to rare terms. |
+| Full-text search (FTS) | Exact identifiers such as gene symbols and EC numbers, then other keywords, using SQLite FTS5. |
 
 ## Study and data
 
@@ -58,14 +80,29 @@ them in `backend/asset/`. Check the files against the
 
 ### 2. Set up Python
 
-The [setup script](config/setUpBackEndEnv.sh) uses the lab server's Conda path
-and a PyTorch build for CUDA 12.6. Before you run it, change the path and
-choose a PyTorch build that works on your computer.
+Choose one method and run it from the project root.
+
+**Option A — Lab setup script**
+
+Check the Conda path and CUDA 12.6 PyTorch build in the
+[setup script](config/setUpBackEndEnv.sh). Adjust both as needed.
 
 ```bash
 bash config/setUpBackEndEnv.sh
 conda activate env
 python -m pip install fastapi uvicorn python-dotenv pandas parasail
+```
+
+**Option B — Install from [requirements.txt](config/requirements.txt)**
+
+If you need a specific PyTorch build, install matching versions of `torch`
+and `torchvision` between `conda activate` and `pip install -r`.
+
+```bash
+conda create -n env python=3.10 -y
+conda activate env
+python -m pip install -r config/requirements.txt
+python -m spacy download en_core_web_sm
 ```
 
 ### 3. Start the API
@@ -89,15 +126,38 @@ npm start
 ```
 
 Open [ProQuest](http://localhost:3000). For ProteinSearch and ProteinChat,
-choose a provider and model, then enter your API key. SeqSim runs locally
-without an LLM API key.
+choose a provider and model, then enter your own API key or use a server key
+if available. SeqSim runs locally without an LLM API key.
 
 For a shared server, see the [deployment guide](deploy/DEPLOYMENT.md).
 It covers startup after a reboot, health checks and automatic restarts.
-The [model catalog](frontend/src/modelCatalog.json) lists the models available
-in both the web app and the API. Only models in `storedKeyModels` can use a
-server key. See [the example settings](config/env.example) for key names.
-Keep real keys in `backend/.env` and never commit this file.
+
+## API endpoints
+
+With the API running at `http://127.0.0.1:8000`, open the
+[interactive docs](http://127.0.0.1:8000/docs) to view schemas and try requests.
+
+| Method | Path | Returns |
+| --- | --- | --- |
+| POST | `/llm_query` | Solr query and matching UniProt records |
+| POST | `/vector_search` | Sequence matches, timings and Gene Ontology enrichment results |
+| POST | `/rag_order` | Answer, supporting protein IDs and suggested follow-ups |
+| POST | `/rag_order/protein_info` | Names, organisms and other metadata for the supplied protein IDs |
+| GET | `/available_api_keys` | Server key availability by provider, optionally filtered by `model`. Key values stay private. |
+| GET | `/health` | `{"status":"ok"}` once startup completes |
+
+## API keys and model configuration
+
+The [model catalog](frontend/src/modelCatalog.json) defines supported models,
+server key availability and model retirement dates. Both the frontend and
+backend use this configuration.
+
+### Server keys (optional)
+
+1. Copy [config/env.example](config/env.example) to `backend/.env` and add
+   your provider keys. **Never commit this file.**
+2. For OpenAI, also set `PROQUEST_OPENAI_MODEL` to the value of
+   `OPENAI_EMBEDDED_MODEL` in [backend/main.py](backend/main.py).
 
 ## License
 
