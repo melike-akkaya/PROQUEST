@@ -13,7 +13,7 @@ from langchain_huggingface import HuggingFaceEmbeddings
 # Configuration
 # ───────────────────────────────────────────────
 modelName        = "nomic-ai/nomic-embed-text-v1"
-device           = "cuda:3" if torch.cuda.is_available() else "cpu"
+device           = "cuda:5" if torch.cuda.is_available() else "cpu"
 chunkTokens      = 4096
 overlapTokens    = 512
 modelMaxTokens   = 8192

@@ -20,7 +20,7 @@ def load_vectorstore(chroma_dir="asset/chroma_uniprot_nomic") -> Chroma:
             raise RuntimeError(f"ProteinChat dense index is missing: {chroma_dir}")
         embedder = HuggingFaceEmbeddings(
             model_name="nomic-ai/nomic-embed-text-v1",
-            model_kwargs={"trust_remote_code": True},
+            model_kwargs={"trust_remote_code": True, "device": "cuda:5"},
             encode_kwargs={"normalize_embeddings": True},
         )
         vectorstore = Chroma(
