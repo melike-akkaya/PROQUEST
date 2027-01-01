@@ -95,12 +95,13 @@ python -m pip install fastapi uvicorn python-dotenv pandas parasail
 
 **Option B — Install from [requirements.txt](config/requirements.txt)**
 
-If you need a specific PyTorch build, install matching versions of `torch`
-and `torchvision` between `conda activate` and `pip install -r`.
+This file pins the direct dependencies used on Anzu, including the CUDA 12.6
+builds of PyTorch and torchvision. Use a separate Python 3.11 environment
+because the pinned NumPy version requires Python 3.11 or later.
 
 ```bash
-conda create -n env python=3.10 -y
-conda activate env
+conda create -n proquest-anzu python=3.11 -y
+conda activate proquest-anzu
 python -m pip install -r config/requirements.txt
 python -m spacy download en_core_web_sm
 ```
