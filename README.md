@@ -1,268 +1,170 @@
 # ProQuest: LLM-powered semantic exploration of the Universal Protein Resource
 
-<img width="1511" height="801" alt="ProQuest_Figure1A" src="https://github.com/user-attachments/assets/3a92f369-12b2-40a4-bcf2-a01f05091f29" />
+ProQuest helps researchers search the [UniProt Knowledgebase (UniProtKB)](https://www.uniprot.org/)
+and ask questions about proteins in plain English. You can start with a question,
+an amino acid sequence, or both.
 
-## Abstract
+[Try the web demo](https://proquest.ngrok.app) · [Study data](https://doi.org/10.5281/zenodo.25497596) · [Local setup](#run-proquest-locally)
 
-**Motivation:** Biological databases offer structured, curated knowledge extracted from the scientific literature, yet extracting meaningful insights from them becomes increasingly challenging as queries grow in complexity, particularly when the subject of inquiry spans entire sets of biological entities rather than a single gene or protein, requiring both domain expertise and familiarity with database-specific querying conventions. Large language models (LLMs) and retrieval-augmented generation (RAG) offer significant potential to address these challenges by enabling natural language-driven interaction with biological databases.
+## What can I do with ProQuest?
 
-**Results:** We present ProQuest, a modular natural language interface to the UniProt Knowledgebase, the most comprehensive protein sequence and annotation database. ProQuest integrates three components: ProteinSearch, an LLM-based module that translates natural language queries into executable database queries; SeqSim, a protein sequence similarity search module leveraging language model embeddings for rapid, biologically meaningful retrieval; and ProteinChat, a hybrid RAG pipeline that aggregates evidence from multiple complementary retrieval strategies to generate accurate, grounded natural language responses. Systematic evaluation demonstrated that hybrid retrieval substantially improved biological correctness, semantic alignment, and completeness over direct LLM generation, confirming the value of grounding model outputs in curated biological evidence.
+| Tool | Example | How it works |
+| --- | --- | --- |
+| **ProteinSearch** | Which human proteins are involved in the response to low oxygen levels? | A large language model (LLM) turns your question into a UniProt query and returns matching records. |
+| **SeqSim** | I have a protein sequence. Which proteins are similar to it? | ProtT5 turns the sequence into a list of numbers. SeqSim uses this list to find similar proteins in Swiss-Prot and compares their sequences. |
+| **ProteinChat** | What does this protein do? | You can add a sequence to your question. ProteinChat finds relevant UniProt records and uses them to write an answer. |
 
-**Availability:** The ProQuest demo is publicly accessible at https://proquest.ngrok.app, and the complete source code and data are available at https://github.com/HUBioDataLab/ProQuest.
+Check the UniProt records before you use an answer in your research. A model can
+miss important details or make mistakes.
 
+![Overview of ProteinSearch, SeqSim and ProteinChat](https://github.com/user-attachments/assets/3a92f369-12b2-40a4-bcf2-a01f05091f29)
 
-## Application Setup and Run Instructions
+## How ProQuest retrieves protein records
 
-# PROQUEST: Protein Querying Using Semantic Technology
+**ProteinSearch** translates your question into a Solr query and runs it
+against UniProtKB.
 
-Comprehensive platform for protein search, retrieval, and analysis using semantic, vector, and sequence-based technologies. Includes a FastAPI backend, React/Streamlit frontend, and extensive monitoring and analysis tools.
+**SeqSim** converts your sequence into a ProtT5 embedding. It uses Annoy to
+find similar Swiss-Prot embeddings, then reranks the matches by full-length
+sequence alignment (Needleman–Wunsch).
 
----
+**ProteinChat** uses retrieval-augmented generation (RAG). It gives the LLM
+your question and selected records, then asks it to cite protein IDs.
 
-## Table of Contents
+- **With a sequence**, ProteinChat selects records using SeqSim.
+- **With text alone**, it prioritizes exact UniProt accession matches, then
+  combines the three rankings below. Records found by multiple methods get a boost.
 
-1. [Project Structure](#project-structure)
-2. [Prerequisites](#prerequisites)
-3. [Installation & Setup](#installation--setup)
-4. [Running the Application](#running-the-application)
-5. [API Keys](#api-keys)
-6. [Monitoring & Analysis Tools](#monitoring--analysis-tools)
-7. [Testing](#testing)
-8. [Assets & Data](#assets--data)
-9. [Directory Reference](#directory-reference)
-10. [License](#license)
+| Hybrid search method | What it matches |
+| --- | --- |
+| Dense retrieval | Similar meanings, even with different wording, using Nomic embeddings in Chroma. |
+| BM25 | Query terms, with more weight given to rare terms. |
+| Full-text search (FTS) | Exact identifiers such as gene symbols and EC numbers, then other keywords, using SQLite FTS5. |
 
----
+## Study and data
 
+### Manuscript
+*ProQuest: LLM-powered semantic exploration of the Universal Protein Resource*
 
-## Project Structure
+Melike Akkaya, Rauf Yanmaz, Sezin Yavuz, Maria J. Martin and Tunca Doğan
 
-- **backend/**: FastAPI server, core logic, models, and data processing scripts
-- **frontend/**: React app (with Streamlit integration) for user interface
-- **config/**: Setup, database, and environment scripts
-- **test/**: Test scripts, evaluation, and analysis notebooks
-- **memory_monitoring/**: Resource and performance monitoring
-- **backend/asset/**: All major data files, embeddings, vector DBs, and reference files
+The study tests how well ProQuest finds protein records, compares sequences
+and answers questions. For ProteinChat, the study compares answers from models
+that use UniProt records with answers from models that receive only the question
+and any input sequence.
 
-## Prerequisites
+| Resource | What it contains |
+| --- | --- |
+| [Study data and results on Zenodo](https://doi.org/10.5281/zenodo.25497596) | Test questions, model answers, scores and analysis scripts for the revised manuscript |
+| [Search files on Zenodo](https://doi.org/10.5281/zenodo.25532746) | Reference data and ready-to-use search indexes for the app |
+| [ProteinSearch evaluation](test/proteinsearch_evaluation/README.md) | Instructions and results for 120 questions and six models |
+| [Data and reproducibility guide](DATA_AND_REPRODUCIBILITY_MANIFEST.md) | File sizes, checksums and steps to rebuild the indexes |
+| [Original study data on Figshare](https://doi.org/10.6084/m9.figshare.32885441) | Data from the first submission |
 
-- Python 3.10+
-- Node.js (for frontend)
-- pip (Python package manager)
-- (Recommended) Virtual environment (venv, conda, etc.)
-- Permissions to install packages and run scripts
+Use the same data release as the study when you compare results. The revised
+ProteinSearch tests used UniProtKB 2026_04. The local sequence files use
+Swiss-Prot 2025_02. The FASTA file has 572,970 entries and the Annoy index has
+572,607 vectors. The two files cover slightly different sets of proteins.
 
----
+## Run ProQuest locally
 
+You need Python 3.10 or later, Conda, Node.js and npm. Start each step in the
+project folder. The first run may take several minutes while the app loads
+the models and search indexes.
 
-## Installation & Setup
+### 1. Prepare the data
 
-### 1. Backend Setup
+Download the [search files](https://doi.org/10.5281/zenodo.25532746) and unpack
+them in `backend/asset/`. Check the files against the
+[data guide](DATA_AND_REPRODUCIBILITY_MANIFEST.md).
+
+### 2. Set up Python
+
+Choose one method and run it from the project root.
+
+**Option A — Lab setup script**
+
+Check the Conda path and CUDA 12.6 PyTorch build in the
+[setup script](config/setUpBackEndEnv.sh). Adjust both as needed.
+
+```bash
+bash config/setUpBackEndEnv.sh
+conda activate env
+python -m pip install fastapi uvicorn python-dotenv pandas parasail
+```
+
+**Option B — Install from [requirements.txt](config/requirements.txt)**
+
+This file pins the direct dependencies used on Anzu, including the CUDA 12.6
+builds of PyTorch and torchvision. Use a separate Python 3.11 environment
+because the pinned NumPy version requires Python 3.11 or later.
+
+```bash
+conda create -n proquest-anzu python=3.11 -y
+conda activate proquest-anzu
+python -m pip install -r config/requirements.txt
+python -m spacy download en_core_web_sm
+```
+
+### 3. Start the API
 
 ```bash
 cd backend
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-pip install -r ../config/requirements.txt  # Or install manually as needed
+python -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-#### Create/Update Asset Database
-```bash
-python ../config/setUpDatabase.py
-python ../config/implementVectorDatabase.py
-# (Optional) python ../config/implementVectorDatabaseFromFlatFiles.py
-```
+Keep this terminal open. When the data has loaded, open the
+[health check](http://127.0.0.1:8000/health) to see if the API is ready.
 
-#### API keys
-Copy `config/env.example` to `backend/.env` and enter the keys of the LLM providers you want to use. Keys are
-optional per provider. Never commit `backend/.env`. To offer a stored OpenAI key, also set
-`PROQUEST_OPENAI_MODEL` to one model that your project can access. Otherwise users supply their own OpenAI key.
+### 4. Start the web app
 
-Both services read [the model catalog](frontend/src/modelCatalog.json). Keep this file in backend deployments.
-The first active provider and its first active model are the defaults for new sessions. When a provider announces
-a shutdown, add the model ID and the first unavailable UTC date (YYYY-MM-DD) to `retireOn`. Check availability
-with the deployment key before promoting a replacement. Restart the backend and rebuild or reload the frontend
-after catalog edits. The application never retries a failed request with another provider.
-
-#### Prebuilt assets
-Building the databases and indices takes several hours on a GPU. The prebuilt assets of the UniProtKB/Swiss-Prot
-release used in the publication (SQLite database, Annoy index of ProtT5 embeddings, dense index, BM25 model and
-sequences) can instead be downloaded from Zenodo (see [Assets & Data](#assets--data)) and unpacked into `backend/asset/`.
-Additional Python dependency of the revised SeqSim: `pip install parasail`.
-
-### 2. Frontend Setup
+Open a second terminal in the project folder.
 
 ```bash
-cd ../frontend
+cd frontend
 npm install
-```
-
----
-
----
-
-
-## Running the Application
-
-### 1. Start Backend (FastAPI)
-
-```bash
-cd backend
-uvicorn main:app --port 8000   # add --reload only for development
-```
-Endpoints:
-- POST /llm_query
-- POST /vector_search
-- POST /rag_order
-- GET /health
-
-For running the public demo with automatic restart, see `deploy/DEPLOYMENT.md`.
-
-### 2. Start Frontend (React)
-
-```bash
-cd ../frontend
 npm start
 ```
 
-### 3. (Optional) Start Streamlit App
+Open [ProQuest](http://localhost:3000). For ProteinSearch and ProteinChat,
+choose a provider and model, then enter your own API key or use a server key
+if available. SeqSim runs locally without an LLM API key.
 
-```bash
-python -m streamlit run main.py  # (if using Streamlit UI)
-```
+For a shared server, see the [deployment guide](deploy/DEPLOYMENT.md).
+It covers startup after a reboot, health checks and automatic restarts.
 
----
+## API endpoints
 
+With the API running at `http://127.0.0.1:8000`, open the
+[interactive docs](http://127.0.0.1:8000/docs) to view schemas and try requests.
 
+| Method | Path | Returns |
+| --- | --- | --- |
+| POST | `/llm_query` | Solr query and matching UniProt records |
+| POST | `/vector_search` | Sequence matches, timings and Gene Ontology enrichment results |
+| POST | `/rag_order` | Answer, supporting protein IDs and suggested follow-ups |
+| POST | `/rag_order/protein_info` | Names, organisms and other metadata for the supplied protein IDs |
+| GET | `/available_api_keys` | Server key availability by provider, optionally filtered by `model`. Key values stay private. |
+| GET | `/health` | `{"status":"ok"}` once startup completes |
 
-## API Keys
+## API keys and model configuration
 
-To use all LLM features, obtain free API keys from:
+The [model catalog](frontend/src/modelCatalog.json) defines supported models,
+server key availability and model retirement dates. Both the frontend and
+backend use this configuration.
 
-- **Google Generative AI**: [Get API key](https://aistudio.google.com/prompts/new_chat)
-- **NVIDIA Models**: [Get API key](https://build.nvidia.com/ibm/granite-3_0-8b-instruct?snippet_tab=LangChain)
-- **Mistral AI**: [Get API key](https://console.mistral.ai/api-keys/)
+### Server keys (optional)
 
----
-
-## Monitoring & Analysis Tools
-
-- **memory_monitoring/**: Scripts and Excel files for memory usage
-- **test/**: Extensive test and analysis scripts (e.g., `testRAG.py`, `evaluateRAGResult.py`, `visualizePerformanceBarChart.py`)
-
----
-
-## Testing
-
-Test scripts are in the `test/` directory. Example:
-
-```bash
-cd test
-python testRAG.py
-```
-
----
-
-### ProteinSearch evaluation
-
-The strict ProteinSearch evaluation of the revised manuscript (audited 120-question benchmark, six LLMs, revised
-prompt, comparison with base LLMs) is in `test/proteinsearch_evaluation/`; see the README there.
-
-## Assets & Data
-
-- **Benchmark data, model outputs, judge scores, retrieval and SeqSim evaluation data and analysis scripts** of the revised manuscript: Zenodo, https://doi.org/10.5281/zenodo.25497596
-- **Prebuilt search indices and reference data**: [Zenodo, 10.5281/zenodo.25532746](https://doi.org/10.5281/zenodo.25532746). The Swiss-Prot 2025_02 FASTA contains 572,970 entries. The Annoy index contains 572,607 vectors with a partially different set of accessions.
-- Data of the original submission: Figshare, https://doi.org/10.6084/m9.figshare.32885441
-
-Instructions for running the application using the provided data files or rebuilding the required assets from scratch are available in [`DATA_AND_REPRODUCIBILITY_MANIFEST.md`](./DATA_AND_REPRODUCIBILITY_MANIFEST.md).
-
-All major data files are in `backend/asset/`:
-
-- **protein_index2.db**: Main SQLite database
-- **protein_embeddings_2.ann**: Annoy index for vector search
-- **chroma_uniprot_nomic/**: Chroma vector DB
-- **docs_sp.joblib**: Preprocessed docs for BM25
-- **uniprot_sprot.fasta** and related files: Sequence data
-- **queryfields.txt**, **result-fields.json**, **search-fields.json**: Field definitions
-
----
-
-## Directory Reference
-
-- **backend/**
-   - `main.py`: FastAPI server
-   - `src/`: Core logic (prompting, retrieval, embedding, etc.)
-   - `asset/`: All data files, embeddings, and vector DBs
-   - `modeldir/`: HuggingFace model cache
-- **frontend/**
-   - `src/components/`: React UI components
-   - `src/pages/`: Page-level React components
-   - `src/services/`: API service modules
-   - `public/`: Static files (HTML, icons, manifest)
-- **config/**: Setup and environment scripts
-- **test/**: Test, evaluation, and visualization scripts
-- **vector_search_monitoring/**, **memory_monitoring/**: Monitoring scripts and logs
-
----
-
-## Notes
-
-
-## About ProQuest
-
-ProQuest is an advanced, modular platform designed to make the vast knowledge in the UniProt protein database accessible through natural language. As biological databases grow in size and complexity, extracting meaningful insights—especially for queries involving sets of proteins or complex biological relationships—becomes increasingly challenging. ProQuest addresses this by combining large language models (LLMs) and retrieval-augmented generation (RAG) to enable intuitive, accurate, and evidence-grounded exploration of protein data.
-
-**Key Features:**
-- **Natural Language Querying:** Users can ask complex biological questions in plain language. ProQuest translates these into structured database queries, removing the need for specialized syntax or deep database expertise.
-- **Hybrid Retrieval Pipeline:** The system integrates multiple retrieval strategies—semantic vector search (using protein language model embeddings), keyword-based BM25 ranking, full-text substring search, and sequence similarity search—ensuring that answers are both comprehensive and biologically relevant.
-- **Evidence-Grounded Answers:** ProQuest’s RAG module synthesizes information from curated UniProt records, providing responses that are not only accurate but also traceable to their biological sources, minimizing hallucination and maximizing scientific reliability.
-- **Scalable and Extensible:** The architecture is modular, supporting new retrieval strategies and easy adaptation to other biological databases.
-
-**System Components:**
-- **ProteinSearch:** Converts natural language queries into UniProt-compatible Solr queries using schema-informed prompt engineering and multi-model LLM sampling.
-- **SeqSim:** Performs fast, biologically meaningful protein sequence similarity searches using ProtT5 embeddings and Annoy-based nearest-neighbor indexing.
-- **ProteinChat:** Aggregates evidence from all retrieval modules and generates natural language answers, grounded in curated protein knowledge.
-
-**Why ProQuest?**
-Traditional database interfaces require users to know both the biological context and the technical details of query languages. ProQuest lowers this barrier, making it possible for researchers of all backgrounds to access, interpret, and integrate protein knowledge at scale. Systematic evaluation shows that ProQuest’s hybrid retrieval and RAG approach delivers more accurate, complete, and biologically correct answers than LLMs or database queries alone.
-
----
-For advanced usage, see individual scripts in `config/` and `test/`.
-For troubleshooting, check logs and monitoring outputs in the respective folders.
-
----
-  
-
-### Backend recovery for the demo
-
-On the demo host, install the user service after stopping the existing manually
-started Uvicorn process. The unit uses the demo checkout at
-`~/melike2/PROQUEST/backend` and the Conda environment at
-`~/anaconda3/envs/env`. Adjust those paths and `PROQUEST_PROTT5_GPU` in the unit for other hosts.
-
-```sh
-mkdir -p ~/.config/systemd/user
-install -m 0644 deploy/proquest-backend.service ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now proquest-backend.service
-curl --fail http://127.0.0.1:8000/health
-journalctl --user -u proquest-backend.service -f
-```
-
-The demo unit loads the model weights from the local Hugging Face cache.
-The backend restarts ten seconds after an unexpected exit. The health endpoint
-responds after model and index initialization. A user service can also start
-at machine boot without an interactive login when the host administrator
-enables lingering for the service account. The frontend keeps its existing
-backend proxy to port 8000. See [deployment notes](deploy/DEPLOYMENT.md)
-for the frontend and tunnel watchdog.
-
----
+1. Copy [config/env.example](config/env.example) to `backend/.env` and add
+   your provider keys. **Never commit this file.**
+2. For OpenAI, also set `PROQUEST_OPENAI_MODEL` to the value of
+   `OPENAI_EMBEDDED_MODEL` in [backend/main.py](backend/main.py).
 
 ## License
 
-ProQuest is free software, released under the [GNU General Public License v3.0](LICENSE) (GPL-3.0). You may use, study, modify and redistribute it under the terms of that license; distributed modified versions must be released under the same license, together with their source code. ProQuest is provided without any warranty; see the [LICENSE](LICENSE) file for the full terms.
+The code is available under the [GNU General Public License v3.0](LICENSE).
+Copyright © 2024–2026 HUBioDataLab, Hacettepe University.
 
-Copyright (C) 2024-2026 HUBioDataLab, Hacettepe University.
-
-UniProtKB data used by ProQuest are provided by the UniProt Consortium under the [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/) license. The benchmark data and evaluation results on Zenodo (https://doi.org/10.5281/zenodo.25497596) are also released under CC BY 4.0.
+The UniProt Consortium provides UniProtKB data under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The study data and
+results on Zenodo use the same license.
